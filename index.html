@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>GeoReal — Georgian Real Estate Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode:'class',
+      theme:{extend:{
+        fontFamily:{ display:['Outfit','sans-serif'], mono:['Fira Mono','monospace'] },
+        colors:{
+          gr:{ 50:'#f0fdf4',100:'#dcfce7',400:'#4ade80',500:'#22c55e',600:'#16a34a',700:'#15803d',900:'#14532d',950:'#052e16' },
+          ink:{ 800:'#0d1117',850:'#090d12',900:'#060a0e',950:'#030507' },
+        },
+        keyframes:{
+          'slide-up':{ from:{ opacity:0, transform:'translateY(18px)' }, to:{ opacity:1, transform:'translateY(0)' } },
+          'slide-in':{ from:{ opacity:0, transform:'translateX(-14px)' }, to:{ opacity:1, transform:'translateX(0)' } },
+          'pop':{ '0%,100%':{ transform:'scale(1)' }, '50%':{ transform:'scale(1.18)' } },
+          shimmer:{ '0%':{ backgroundPosition:'-700px 0' }, '100%':{ backgroundPosition:'700px 0' } },
+          pulse2:{ '0%,100%':{ boxShadow:'0 0 0 0 rgba(34,197,94,.6)' }, '70%':{ boxShadow:'0 0 0 8px rgba(34,197,94,0)' } },
+          'alert-in':{ from:{ opacity:0, transform:'translateX(120%)' }, to:{ opacity:1, transform:'translateX(0)' } },
+        },
+        animation:{
+          'slide-up':'slide-up .38s cubic-bezier(.16,1,.3,1) both',
+          'slide-in':'slide-in .32s cubic-bezier(.16,1,.3,1) both',
+          pop:'pop .4s ease',
+          shimmer:'shimmer 1.5s infinite linear',
+          pulse2:'pulse2 2s ease-in-out infinite',
+          'alert-in':'alert-in .45s cubic-bezier(.16,1,.3,1) both',
+        },
+      }},
+    };
+  </script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;}
+    html{scroll-behavior:smooth;}
+    body{font-family:'Outfit',sans-serif;background:#060a0e;color:#e2e8f0;min-height:100vh;}
+
+    /* scrollbar */
+    ::-webkit-scrollbar{width:5px;height:5px;}
+    ::-webkit-scrollbar-track{background:#0d1117;}
+    ::-webkit-scrollbar-thumb{background:#1e293b;border-radius:3px;}
+
+    /* noise overlay */
+    body::before{
+      content:'';pointer-events:none;position:fixed;inset:0;z-index:0;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.025'/%3E%3C/svg%3E");
+      opacity:.5;
+    }
+
+    /* glow background */
+    body::after{
+      content:'';pointer-events:none;position:fixed;inset:0;z-index:0;
+      background:
+        radial-gradient(ellipse 60% 35% at 8% 0%,rgba(34,197,94,.08) 0%,transparent 55%),
+        radial-gradient(ellipse 40% 30% at 92% 100%,rgba(99,102,241,.06) 0%,transparent 55%);
+    }
+
+    .z-content{position:relative;z-index:1;}
+
+    /* glass card */
+    .glass{
+      background:rgba(13,17,23,.8);
+      backdrop-filter:blur(12px);
+      border:1px solid rgba(255,255,255,.07);
+    }
+
+    /* listing card */
+    .lcard{
+      background:#0d1117;border:1px solid rgba(255,255,255,.07);
+      transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+    }
+    .lcard:hover{
+      transform:translateY(-5px);
+      box-shadow:0 20px 50px -10px rgba(0,0,0,.6), 0 0 0 1px rgba(34,197,94,.18);
+      border-color:rgba(34,197,94,.22);
+    }
+
+    /* shimmer skeleton */
+    .skel{
+      background:linear-gradient(90deg,#0d1117 25%,#131b24 50%,#0d1117 75%);
+      background-size:700px 100%;
+      animation:shimmer 1.5s infinite linear;
+    }
+
+    /* Leaflet popup dark theme */
+  .leaflet-popup-content-wrapper{
+    background:#0d1117 !important;
+    border:1px solid rgba(255,255,255,.08) !important;
+    border-radius:12px !important;
+    box-shadow:0 20px 50px rgba(0,0,0,.6) !important;
+    padding:0 !important;
+  }
+  .leaflet-popup-content{ margin:0 !important; }
+  .leaflet-popup-tip{ background:#0d1117 !important; }
+  .leaflet-popup-close-button{ color:#64748b !important; top:8px !important; right:10px !important; font-size:16px !important; }
+  .leaflet-popup-close-button:hover{ color:#e2e8f0 !important; }
+  .leaflet-container{ background:#060a0e; }
+
+  /* source badge colors */
+    .src-myhome { color:#f97316; background:rgba(249,115,22,.12); border-color:rgba(249,115,22,.28); }
+    .src-ssge   { color:#60a5fa; background:rgba(96,165,250,.12); border-color:rgba(96,165,250,.28); }
+    .src-livo   { color:#a78bfa; background:rgba(167,139,250,.12); border-color:rgba(167,139,250,.28); }
+    .src-place  { color:#34d399; background:rgba(52,211,153,.12); border-color:rgba(52,211,153,.28); }
+    .src-binebi { color:#f472b6; background:rgba(244,114,182,.12); border-color:rgba(244,114,182,.28); }
+
+    /* input */
+    .inp{
+      background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+      color:#e2e8f0;border-radius:10px;padding:9px 13px;font-family:'Outfit',sans-serif;
+      font-size:14px;width:100%;transition:border-color .2s,box-shadow .2s;
+    }
+    .inp:focus{outline:none;border-color:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.15);}
+    .inp::placeholder{color:#475569;}
+
+    /* select */
+    select.inp{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;}
+
+    /* button */
+    .btn-gr{background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;font-weight:600;border:none;cursor:pointer;border-radius:10px;padding:9px 20px;font-family:'Outfit',sans-serif;transition:opacity .2s,transform .15s,box-shadow .2s;}
+    .btn-gr:hover{opacity:.92;transform:translateY(-1px);box-shadow:0 4px 16px rgba(22,163,74,.35);}
+    .btn-gr:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+
+    .btn-ghost{background:transparent;color:#94a3b8;border:1px solid rgba(255,255,255,.1);cursor:pointer;border-radius:8px;padding:8px 14px;font-family:'Outfit',sans-serif;font-size:13px;transition:all .2s;}
+    .btn-ghost:hover{color:#e2e8f0;border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.05);}
+
+    /* nav */
+    .nav-item{padding:6px 14px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;transition:all .2s;color:#64748b;}
+    .nav-item:hover{color:#e2e8f0;background:rgba(255,255,255,.05);}
+    .nav-item.active{color:#4ade80;background:rgba(34,197,94,.1);}
+
+    /* filter pills */
+    .fpill{padding:5px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.1);cursor:pointer;font-size:12px;font-weight:500;transition:all .2s;color:#64748b;background:rgba(255,255,255,.02);}
+    .fpill:hover{border-color:rgba(255,255,255,.2);color:#e2e8f0;}
+    .fpill.on{border-color:rgba(34,197,94,.5);color:#4ade80;background:rgba(34,197,94,.08);}
+
+    /* modal backdrop */
+    .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);z-index:200;align-items:center;justify-content:center;padding:16px;}
+    .modal-bg.open{display:flex;}
+
+    /* alert toast */
+    .rttoast{
+      position:fixed;top:80px;right:20px;z-index:500;
+      background:linear-gradient(135deg,#0d1117,#131b24);
+      border:1px solid rgba(34,197,94,.35);border-radius:14px;
+      padding:14px 16px;box-shadow:0 20px 50px -10px rgba(0,0,0,.7);
+      max-width:320px;
+      animation:alert-in .45s cubic-bezier(.16,1,.3,1) both;
+    }
+
+    /* sidebar */
+    #sidebar{transform:translateX(-100%);transition:transform .3s cubic-bezier(.16,1,.3,1);}
+    #sidebar.open{transform:translateX(0);}
+
+    /* range */
+    input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:2px;background:rgba(255,255,255,.1);cursor:pointer;}
+    input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#22c55e;border:2px solid #060a0e;box-shadow:0 0 6px rgba(34,197,94,.5);}
+
+    /* status dot */
+    .dot-on{background:#22c55e;animation:pulse2 2s ease-in-out infinite;}
+    .dot-off{background:#ef4444;}
+    .dot-con{background:#f59e0b;}
+  </style>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body>
+
+<!-- ══ REAL-TIME ALERT TOASTS container ══ -->
+<div id="rt-toasts" class="fixed top-20 right-4 z-[500] flex flex-col gap-3 w-80"></div>
+
+<!-- ══ NAV ══ -->
+<nav class="glass sticky top-0 z-50 border-b border-white/[.06] z-content">
+  <div class="max-w-screen-xl mx-auto px-5 h-15 flex items-center justify-between gap-4" style="height:60px">
+
+    <!-- logo -->
+    <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="goPage('feed')">
+      <div class="w-8 h-8 rounded-lg bg-gr-600 flex items-center justify-center shadow-lg shadow-gr-900/60">
+        <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 9.75L12 3l9 6.75V21H3V9.75z"/>
+        </svg>
+      </div>
+      <span class="font-display font-800 text-lg text-white tracking-tight" style="font-weight:800">GeoReal</span>
+      <span class="hidden sm:block text-[10px] text-slate-500 tracking-widest uppercase mt-0.5">Intelligence</span>
+    </div>
+
+    <!-- nav tabs (desktop) -->
+    <div class="hidden md:flex items-center gap-1">
+      <button class="nav-item active" id="nav-feed"      onclick="goPage('feed')">Live Feed</button>
+      <button class="nav-item"        id="nav-map"       onclick="goPage('map')">Map View</button>
+      <button class="nav-item"        id="nav-alerts"    onclick="goPage('alerts')">My Alerts</button>
+      <button class="nav-item"        id="nav-analytics" onclick="goPage('analytics')">Analytics</button>
+    </div>
+
+    <!-- right -->
+    <div class="flex items-center gap-3 shrink-0">
+      <!-- status + live countdown -->
+      <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 glass rounded-full">
+        <span id="statusDot" class="w-2 h-2 rounded-full dot-con"></span>
+        <span id="statusText" class="text-xs font-medium text-amber-400">Connecting</span>
+        <span id="nextScanBadge" class="hidden text-[10px] font-mono text-slate-500 border-l border-slate-700 pl-2 ml-1">next: --s</span>
+      </div>
+      <!-- scan -->
+      <button id="scanBtn" onclick="triggerScrape()" class="btn-gr text-sm flex items-center gap-2 px-4">
+        <svg id="scanIcon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>
+        </svg>
+        <span id="scanLabel">Scan All Sites</span>
+      </button>
+      <!-- user -->
+      <div id="user-btn" class="hidden items-center gap-2 cursor-pointer" onclick="goPage('profile')">
+        <div id="user-avatar" class="w-8 h-8 rounded-full bg-gr-700 flex items-center justify-center text-sm font-700 text-white"></div>
+      </div>
+      <!-- auth -->
+      <div id="auth-btn" class="flex items-center gap-2">
+        <button onclick="openModal('login')" class="btn-ghost text-sm">Sign in</button>
+        <button onclick="openModal('register')" class="btn-gr text-sm">Register</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ══ MAIN ══ -->
+<main class="max-w-screen-xl mx-auto px-5 py-7 z-content relative">
+
+  <!-- ══ PAGE: LIVE FEED ══ -->
+  <div id="page-feed">
+
+    <!-- stats row -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-7">
+      <div class="glass rounded-xl p-4 animate-slide-up" style="animation-delay:.03s">
+        <p class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">Total</p>
+        <p class="text-2xl font-display font-700 text-white" id="st-total">—</p>
+      </div>
+      <div class="glass rounded-xl p-4 animate-slide-up" style="animation-delay:.06s">
+        <p class="text-[10px] text-slate-500 uppercase tracking-widest mb-1">New Today</p>
+        <p class="text-2xl font-display font-700 text-gr-400" id="st-new">—</p>
+      </div>
+      <div class="glass rounded-xl p-4 col-span-2 sm:col-span-3 animate-slide-up" style="animation-delay:.09s">
+        <p class="text-[10px] text-slate-500 uppercase tracking-widest mb-2">Sources</p>
+        <div class="flex flex-wrap gap-2" id="st-sources"></div>
+      </div>
+    </div>
+
+    <!-- toolbar -->
+    <div class="flex flex-col gap-3 mb-5">
+      <div class="flex flex-col sm:flex-row gap-3">
+        <!-- search -->
+        <div class="relative flex-1">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7 7 0 1110 3a7 7 0 016.65 13.65z"/></svg>
+          <input id="searchQ" type="text" placeholder="Search district, title…" class="inp pl-9" oninput="applyFilters()">
+        </div>
+        <!-- source filter -->
+        <select id="srcFilter" class="inp w-auto" onchange="applyFilters()">
+          <option value="">All Sources</option>
+          <option value="myhome">MyHome.ge</option>
+          <option value="ssge">SS.ge</option>
+          <option value="livo">Livo.ge</option>
+          <option value="place">Place.ge</option>
+          <option value="binebi">Binebi.ge</option>
+        </select>
+        <!-- currency filter -->
+        <select id="curFilter" class="inp w-auto" onchange="applyFilters()">
+          <option value="">Any Currency</option>
+          <option value="USD">USD</option>
+          <option value="GEL">GEL</option>
+          <option value="EUR">EUR</option>
+        </select>
+        <!-- sort -->
+        <select id="sortBy" class="inp w-auto" onchange="applyFilters()">
+          <option value="newest">Newest first</option>
+          <option value="price-asc">Price ↑</option>
+          <option value="price-desc">Price ↓</option>
+        </select>
+      </div>
+
+      <!-- district pills -->
+      <div class="flex flex-wrap gap-2" id="district-pills">
+        <button class="fpill on" data-d="" onclick="selectDistrict(this)">All Districts</button>
+        <button class="fpill" data-d="Saburtalo"  onclick="selectDistrict(this)">Saburtalo</button>
+        <button class="fpill" data-d="Vake"       onclick="selectDistrict(this)">Vake</button>
+        <button class="fpill" data-d="Vera"       onclick="selectDistrict(this)">Vera</button>
+        <button class="fpill" data-d="Mtatsminda" onclick="selectDistrict(this)">Mtatsminda</button>
+        <button class="fpill" data-d="Isani"      onclick="selectDistrict(this)">Isani</button>
+        <button class="fpill" data-d="Didube"     onclick="selectDistrict(this)">Didube</button>
+        <button class="fpill" data-d="Gldani"     onclick="selectDistrict(this)">Gldani</button>
+        <button class="fpill" data-d="Nadzaladevi" onclick="selectDistrict(this)">Nadzaladevi</button>
+      </div>
+    </div>
+
+    <!-- count bar -->
+    <div class="flex items-center justify-between mb-4">
+      <p class="text-sm text-slate-500">Showing <span id="count-shown" class="text-slate-300 font-600">0</span> listings</p>
+      <p id="last-updated" class="text-xs text-slate-600 font-mono"></p>
+    </div>
+
+    <!-- grid -->
+    <div id="listingsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+    <!-- empty -->
+    <div id="emptyState" class="hidden text-center py-24">
+      <div class="w-16 h-16 rounded-2xl bg-slate-800/60 flex items-center justify-center mx-auto mb-4 text-slate-600">
+        <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9.75L12 3l9 6.75V21H3V9.75z"/></svg>
+      </div>
+      <p class="text-slate-400 font-600 text-lg">No listings found</p>
+      <p class="text-slate-600 text-sm mt-1">Click <strong class="text-slate-400">Scan All Sites</strong> to pull real data</p>
+    </div>
+
+    <!-- error -->
+    <div id="errBanner" class="hidden mt-4 bg-red-900/20 border border-red-800/60 rounded-xl p-4 text-sm text-red-300"></div>
+  </div>
+
+  <!-- ══ PAGE: MAP ══ -->
+  <div id="page-map" class="hidden">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h2 class="font-display font-700 text-xl text-white">Map View</h2>
+        <p class="text-slate-500 text-sm mt-0.5">All listings plotted on Tbilisi — click a pin to see details</p>
+      </div>
+      <div class="flex gap-2 items-center text-xs text-slate-500">
+        <span class="w-3 h-3 rounded-full bg-gr-500 inline-block"></span> Under $50K
+        <span class="w-3 h-3 rounded-full bg-amber-400 inline-block ml-2"></span> $50–100K
+        <span class="w-3 h-3 rounded-full bg-red-400 inline-block ml-2"></span> Over $100K
+        <span class="w-3 h-3 rounded-full bg-slate-500 inline-block ml-2"></span> No price
+      </div>
+    </div>
+    <div id="map" class="rounded-2xl overflow-hidden border border-white/10" style="height:70vh;min-height:500px"></div>
+  </div>
+
+  <!-- ══ PAGE: ALERTS ══ -->
+  <div id="page-alerts" class="hidden max-w-2xl mx-auto">
+    <!-- logged-out prompt -->
+    <div id="alerts-login-prompt" class="text-center py-20">
+      <div class="w-16 h-16 rounded-2xl bg-slate-800/60 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-8 h-8 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+      </div>
+      <p class="text-slate-400 font-600 text-lg">Sign in to manage alerts</p>
+      <p class="text-slate-600 text-sm mt-1 mb-5">Get notified in real-time when a property matching your criteria is listed</p>
+      <div class="flex gap-3 justify-center">
+        <button onclick="openModal('login')" class="btn-ghost">Sign in</button>
+        <button onclick="openModal('register')" class="btn-gr">Create account</button>
+      </div>
+    </div>
+
+    <!-- logged-in alerts UI -->
+    <div id="alerts-ui" class="hidden space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-700 text-xl text-white">My Alerts</h2>
+          <p class="text-slate-500 text-sm mt-0.5">Real-time notifications when new listings match your criteria</p>
+        </div>
+        <button onclick="openModal('new-alert')" class="btn-gr flex items-center gap-2 text-sm">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          New Alert
+        </button>
+      </div>
+
+      <div id="alerts-list" class="space-y-3"></div>
+      <p id="no-alerts-msg" class="hidden text-center text-slate-600 py-8 text-sm">No alerts yet. Create your first one!</p>
+
+      <!-- Telegram section -->
+      <div class="glass rounded-xl p-5 space-y-4 border border-blue-900/40">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-900/40 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-blue-400" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.248l-2.018 9.509c-.145.658-.537.818-1.084.508l-3-2.21-1.447 1.394c-.16.16-.295.295-.605.295l.213-3.053 5.56-5.023c.242-.213-.054-.333-.373-.12L7.088 14.46l-2.95-.924c-.64-.203-.654-.64.135-.95l11.52-4.44c.533-.194 1.003.13.77.1z"/>
+            </svg>
+          </div>
+          <div>
+            <p class="font-600 text-white">Telegram Alerts</p>
+            <p class="text-xs text-slate-500" id="tg-status-text">Loading…</p>
+          </div>
+          <span id="tg-linked-badge" class="hidden ml-auto text-xs bg-gr-900/50 text-gr-400 border border-gr-800/60 px-2 py-0.5 rounded-full">Linked</span>
+        </div>
+
+        <div id="tg-setup" class="space-y-3">
+          <div class="bg-slate-800/50 rounded-lg p-3 text-xs text-slate-400 space-y-1.5">
+            <p class="font-600 text-slate-300">How to get your Chat ID:</p>
+            <p>1. Open Telegram, search <strong class="text-white">@userinfobot</strong></p>
+            <p>2. Send it any message — it replies with your Chat ID</p>
+            <p>3. Paste it below and click Link</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="tg-chat-id" type="text" placeholder="Your Telegram Chat ID (e.g. 123456789)" class="inp flex-1 text-sm">
+            <button onclick="linkTelegram()" class="btn-gr text-sm px-4 shrink-0">Link</button>
+          </div>
+          <p id="tg-err" class="text-red-400 text-xs hidden"></p>
+        </div>
+
+        <div id="tg-linked-ui" class="hidden flex items-center gap-3">
+          <button onclick="testTelegram()" class="btn-ghost text-sm flex-1">Send test message</button>
+          <button onclick="unlinkTelegram()" class="btn-ghost text-sm text-red-400 border-red-900/50">Unlink</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: ANALYTICS ══ -->
+  <div id="page-analytics" class="hidden">
+    <h2 class="font-display font-700 text-xl text-white mb-6">Market Analytics</h2>
+    <div class="grid md:grid-cols-3 gap-5 mb-5">
+      <div class="glass rounded-xl p-5">
+        <h3 class="font-600 text-white mb-4">Listings by Source</h3>
+        <div id="chart-src" class="space-y-3"></div>
+      </div>
+      <div class="glass rounded-xl p-5">
+        <h3 class="font-600 text-white mb-4">By District</h3>
+        <div id="chart-dist" class="space-y-3"></div>
+      </div>
+      <div class="glass rounded-xl p-5">
+        <h3 class="font-600 text-white mb-4">Price Ranges (USD equiv.)</h3>
+        <div id="chart-price" class="space-y-3"></div>
+      </div>
+    </div>
+    <!-- Price per m2 by district table -->
+    <div class="glass rounded-xl p-5">
+      <h3 class="font-600 text-white mb-4">Avg. Price per m² by District</h3>
+      <div id="chart-ppm2" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: PROFILE ══ -->
+  <div id="page-profile" class="hidden max-w-sm mx-auto py-8 space-y-5">
+    <h2 class="font-display font-700 text-xl text-white">Account</h2>
+    <div class="glass rounded-xl p-5 space-y-2">
+      <p class="text-sm text-slate-400">Name</p>
+      <p id="prof-name" class="font-600 text-white"></p>
+      <p class="text-sm text-slate-400 mt-3">Email</p>
+      <p id="prof-email" class="font-mono text-sm text-slate-300"></p>
+    </div>
+    <button onclick="logout()" class="btn-ghost w-full">Sign out</button>
+  </div>
+</main>
+
+<!-- ══ MODALS ══ -->
+
+<!-- Login modal -->
+<div id="modal-login" class="modal-bg" onclick="if(event.target===this)closeModal('login')">
+  <div class="glass rounded-2xl p-6 w-full max-w-sm animate-slide-up space-y-4" onclick="event.stopPropagation()">
+    <h3 class="font-display font-700 text-lg text-white">Sign in</h3>
+    <div class="space-y-3">
+      <input id="li-email" type="email" placeholder="Email" class="inp">
+      <input id="li-pass"  type="password" placeholder="Password" class="inp" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <p id="li-err" class="text-red-400 text-sm hidden"></p>
+    <button onclick="doLogin()" class="btn-gr w-full">Sign in</button>
+    <p class="text-center text-sm text-slate-500">No account? <button onclick="openModal('register');closeModal('login')" class="text-gr-400 hover:text-gr-300">Register</button></p>
+  </div>
+</div>
+
+<!-- Register modal -->
+<div id="modal-register" class="modal-bg" onclick="if(event.target===this)closeModal('register')">
+  <div class="glass rounded-2xl p-6 w-full max-w-sm animate-slide-up space-y-4" onclick="event.stopPropagation()">
+    <h3 class="font-display font-700 text-lg text-white">Create account</h3>
+    <div class="space-y-3">
+      <input id="re-name"  type="text"     placeholder="Full name" class="inp">
+      <input id="re-email" type="email"    placeholder="Email" class="inp">
+      <input id="re-pass"  type="password" placeholder="Password (min 6 chars)" class="inp" onkeydown="if(event.key==='Enter')doRegister()">
+    </div>
+    <p id="re-err" class="text-red-400 text-sm hidden"></p>
+    <button onclick="doRegister()" class="btn-gr w-full">Create account</button>
+    <p class="text-center text-sm text-slate-500">Already have one? <button onclick="openModal('login');closeModal('register')" class="text-gr-400 hover:text-gr-300">Sign in</button></p>
+  </div>
+</div>
+
+<!-- New alert modal -->
+<div id="modal-new-alert" class="modal-bg" onclick="if(event.target===this)closeModal('new-alert')">
+  <div class="glass rounded-2xl p-6 w-full max-w-md animate-slide-up space-y-4" onclick="event.stopPropagation()">
+    <h3 class="font-display font-700 text-lg text-white">New Alert Rule</h3>
+    <p class="text-slate-500 text-sm">You'll be notified in real-time when a matching listing appears on any site.</p>
+
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs text-slate-400 uppercase tracking-wide mb-1 block">Alert name *</label>
+        <input id="al-name" type="text" placeholder="e.g. Vake apartment under $75K" class="inp">
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-slate-400 uppercase tracking-wide mb-1 block">Min price (USD)</label>
+          <input id="al-min" type="number" placeholder="0" class="inp">
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 uppercase tracking-wide mb-1 block">Max price (USD)</label>
+          <input id="al-max" type="number" placeholder="e.g. 75000" class="inp">
+        </div>
+      </div>
+
+      <div>
+        <label class="text-xs text-slate-400 uppercase tracking-wide mb-1 block">District (leave blank = any)</label>
+        <select id="al-district" class="inp">
+          <option value="">Any district</option>
+          <option>Saburtalo</option><option>Vake</option><option>Vera</option>
+          <option>Mtatsminda</option><option>Isani</option><option>Didube</option>
+          <option>Gldani</option><option>Nadzaladevi</option><option>Chughureti</option>
+          <option>Old Tbilisi</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-slate-400 uppercase tracking-wide mb-1 block">Currency</label>
+          <select id="al-currency" class="inp">
+            <option value="USD">USD</option>
+            <option value="GEL">GEL</option>
+            <option value="EUR">EUR</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs text-slate-400 uppercase tracking-wide mb-1 block">Source</label>
+          <select id="al-source" class="inp">
+            <option value="">All sites</option>
+            <option value="myhome">MyHome.ge</option>
+            <option value="ssge">SS.ge</option>
+            <option value="livo">Livo.ge</option>
+            <option value="place">Place.ge</option>
+            <option value="binebi">Binebi.ge</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <p id="al-err" class="text-red-400 text-sm hidden"></p>
+
+    <div class="flex gap-3 pt-1">
+      <button onclick="closeModal('new-alert')" class="btn-ghost flex-1">Cancel</button>
+      <button onclick="saveAlert()" class="btn-gr flex-1">Create Alert</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ JS ══ -->
+<script>
+'use strict';
+
+const API    = 'http://127.0.0.1:8001';
+const SOURCES = {
+  myhome:{ label:'MyHome.ge', cls:'src-myhome', color:'#f97316' },
+  ssge:  { label:'SS.ge',    cls:'src-ssge',   color:'#60a5fa' },
+  livo:  { label:'Livo.ge',  cls:'src-livo',   color:'#a78bfa' },
+  place: { label:'Place.ge', cls:'src-place',  color:'#34d399' },
+  binebi:{ label:'Binebi.ge',cls:'src-binebi', color:'#f472b6' },
+};
+
+// Tbilisi district coordinates for map pins
+const DISTRICT_COORDS = {
+  'Saburtalo':   [41.7225, 44.7580],
+  'Vake':        [41.7100, 44.7400],
+  'Vera':        [41.7000, 44.7700],
+  'Mtatsminda':  [41.6940, 44.7990],
+  'Isani':       [41.6880, 44.8250],
+  'Didube':      [41.7380, 44.7850],
+  'Gldani':      [41.7700, 44.8100],
+  'Nadzaladevi': [41.7200, 44.8300],
+  'Chughureti':  [41.6950, 44.8100],
+  'Samgori':     [41.6800, 44.8500],
+  'Old Tbilisi': [41.6900, 44.8050],
+  'Ortachala':   [41.6750, 44.8200],
+  'Varketili':   [41.6650, 44.8600],
+  'Temqa':       [41.6600, 44.8000],
+  'Nutsubidze':  [41.7050, 44.7250],
+  'Didi Dighomi':[41.7550, 44.7200],
+  'Digomi':      [41.7600, 44.7100],
+  'Lisi':        [41.7400, 44.7000],
+  'Ponichala':   [41.6500, 44.8700],
+};
+const TBILISI_CENTER = [41.6938, 44.8015];
+
+/* ── State ──────────────────────────────────────────────────────────────────── */
+let allListings  = [];
+let displayed    = [];
+let currentPage  = 'feed';
+let activeDist   = '';
+let scanning     = false;
+let currentUser  = null;
+let authToken    = localStorage.getItem('georeal_token') || '';
+let evtSource    = null;
+let leafletMap   = null;
+let mapMarkers   = [];
+
+/* ── Helpers ────────────────────────────────────────────────────────────────── */
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function esc2(s){ return String(s||'').replace(/'/g,"\\'"); }
+
+function fmtPrice(l){
+  const n = parseInt(l.price||0,10);
+  if(!n) return '<span class="text-slate-500 text-xs">N/A</span>';
+  return `<span class="text-gr-400 font-700">${n.toLocaleString()}</span> <span class="text-xs text-slate-500">${l.currency||'GEL'}</span>`;
+}
+
+function fmtPpm2(l){
+  const ppm2 = l.price_per_m2 || (l.price && l.area ? Math.round(parseInt(l.price)/parseFloat(l.area)) : null);
+  if(!ppm2) return '';
+  return `<span class="text-[10px] text-amber-400 font-mono font-500">$${ppm2.toLocaleString()}/m²</span>`;
+}
+
+function srcBadge(src){
+  const s=SOURCES[src];
+  if(!s) return `<span class="text-[10px] text-slate-500">${src||'?'}</span>`;
+  return `<span class="inline-flex items-center gap-1 text-[10px] font-600 uppercase tracking-wider px-2 py-0.5 rounded-full border ${s.cls}">${s.label}</span>`;
+}
+
+function alsoOnBadges(l){
+  if(!l.also_on || !l.also_on.length) return '';
+  return l.also_on.map(a=>{
+    const s = SOURCES[a.source];
+    if(!s) return '';
+    return `<a href="${esc(a.url)}" target="_blank" rel="noopener"
+      title="Also on ${s.label}"
+      onclick="event.stopPropagation()"
+      class="inline-flex items-center gap-1 text-[10px] font-500 px-1.5 py-0.5 rounded border ${s.cls} opacity-70 hover:opacity-100 transition-opacity">
+      ${s.label}
+    </a>`;
+  }).join('');
+}
+
+function timeAgo(iso){
+  if(!iso) return '';
+  const d=Date.now()-new Date(iso).getTime();
+  if(d<60000)    return 'just now';
+  if(d<3600000)  return Math.floor(d/60000)+'m ago';
+  if(d<86400000) return Math.floor(d/3600000)+'h ago';
+  return Math.floor(d/86400000)+'d ago';
+}
+
+const FALLBACK_IMGS=[
+  'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=500&q=70',
+  'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=500&q=70',
+  'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=500&q=70',
+  'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=500&q=70',
+  'https://images.unsplash.com/photo-1460317442991-0ec209397118?w=500&q=70',
+];
+function getImg(l,i){ const img=(l.image||'').trim(); return img&&img.startsWith('http')?img:FALLBACK_IMGS[i%FALLBACK_IMGS.length]; }
+
+/* ── Page nav ───────────────────────────────────────────────────────────────── */
+function goPage(p){
+  currentPage = p;
+  ['feed','map','alerts','analytics','profile'].forEach(id=>{
+    document.getElementById('page-'+id)?.classList.toggle('hidden', id!==p);
+    const n=document.getElementById('nav-'+id);
+    if(n) n.classList.toggle('active', id===p);
+  });
+  if(p==='alerts')    refreshAlertsPage();
+  if(p==='analytics') renderAnalytics();
+  if(p==='profile')   renderProfile();
+  if(p==='map')       initMap();
+}
+
+/* ── Status ─────────────────────────────────────────────────────────────────── */
+function setStatus(state,count){
+  const dot=document.getElementById('statusDot');
+  const txt=document.getElementById('statusText');
+  dot.className='w-2 h-2 rounded-full';
+  if(state==='online'){
+    dot.classList.add('dot-on');
+    txt.textContent=`Live · ${count??''} listings`;
+    txt.className='text-xs font-medium text-gr-400';
+  } else if(state==='offline'){
+    dot.classList.add('dot-off');
+    txt.textContent='Offline';
+    txt.className='text-xs font-medium text-red-400';
+  } else {
+    dot.classList.add('dot-con');
+    txt.textContent='Connecting';
+    txt.className='text-xs font-medium text-amber-400';
+  }
+}
+
+async function checkStatus(){
+  try{
+    const r=await fetch(`${API}/api/status`,{signal:AbortSignal.timeout(4000)});
+    if(!r.ok) throw 0;
+    const d=await r.json();
+    setStatus('online',d.listings_count);
+    renderSources(d.sources||{});
+    if(d.duplicates_merged){
+      document.getElementById('st-total').textContent=d.listings_count+' ('+d.duplicates_merged+' deduped)';
+    }
+  } catch{ setStatus('offline'); }
+}
+
+function renderSources(srcs){
+  const el=document.getElementById('st-sources');
+  if(!el) return;
+  el.innerHTML = Object.entries(SOURCES).map(([k,v])=>{
+    const c=srcs[k]||0;
+    return `<span class="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ${v.cls}">
+      <span class="font-600">${v.label}</span>
+      <span class="opacity-60">${c}</span>
+    </span>`;
+  }).join('');
+}
+
+/* ── Listings ───────────────────────────────────────────────────────────────── */
+let _knownUrls = new Set();
+let _firstLoad = true;
+
+async function fetchListings(){
+  try{
+    const r=await fetch(`${API}/api/listings`,{signal:AbortSignal.timeout(10000)});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    const fresh=d.listings||[];
+    const newArrivals=fresh.filter(l=>!_knownUrls.has(l.url));
+    fresh.forEach(l=>_knownUrls.add(l.url));
+    if(!_firstLoad && newArrivals.length>0){
+      showToast(`${newArrivals.length} new listing${newArrivals.length>1?'s':''} arrived!`);
+      newArrivals.slice(0,3).forEach(l=>showNewListingToast(l));
+    }
+    _firstLoad=false;
+    allListings=fresh;
+    document.getElementById('st-total').textContent=allListings.length;
+    document.getElementById('st-new').textContent=allListings.filter(l=>l.is_new).length;
+    document.getElementById('last-updated').textContent='Updated '+new Date().toLocaleTimeString();
+    setStatus('online',allListings.length);
+    applyFilters();
+    if(currentPage==='map') refreshMapMarkers();
+    document.getElementById('errBanner').classList.add('hidden');
+  } catch(e){
+    setStatus('offline');
+    showErr('Cannot reach API: '+e.message+'. Is main.py running on port 8001?');
+  }
+}
+
+function showNewListingToast(l){
+  const src=SOURCES[l.source]||{label:l.source||'',color:'#22c55e'};
+  const img=getImg(l,0);
+  const price=l.price?Number(l.price).toLocaleString()+' '+(l.currency||'GEL'):'';
+  const ppm2=l.price_per_m2?` · $${l.price_per_m2.toLocaleString()}/m²`:'';
+  const div=document.createElement('div');
+  div.className='rttoast';
+  div.innerHTML=`
+    <div class="flex items-start gap-3">
+      <img src="${esc(img)}" class="w-12 h-12 rounded-lg object-cover shrink-0 bg-slate-800"
+           onerror="this.src='${FALLBACK_IMGS[0]}'">
+      <div class="min-w-0 flex-1">
+        <p class="text-xs font-600 mb-0.5" style="color:${src.color}">NEW — ${esc(src.label)}</p>
+        <p class="text-sm text-white font-500 line-clamp-2 leading-snug">${esc(l.title||'New listing')}</p>
+        <p class="text-xs text-slate-400 mt-0.5">${esc(l.district||'')}${price?' · <span class="text-gr-400 font-600">'+esc(price)+'</span>':''}${esc(ppm2)}</p>
+      </div>
+      <button onclick="this.closest('.rttoast').remove()" class="text-slate-500 hover:text-white shrink-0">x</button>
+    </div>
+    <a href="${esc(l.url||'#')}" target="_blank" rel="noopener"
+       class="mt-3 block text-xs text-gr-400 hover:text-gr-300 font-500">
+      View on ${esc(src.label)} &rarr;
+    </a>`;
+  document.getElementById('rt-toasts').prepend(div);
+  setTimeout(()=>{ if(div.parentNode) div.remove(); },12000);
+}
+
+/* ── Filters ─────────────────────────────────────────────────────────────────── */
+function applyFilters(){
+  const q    = (document.getElementById('searchQ').value||'').toLowerCase().trim();
+  const src  = document.getElementById('srcFilter').value;
+  const cur  = document.getElementById('curFilter').value;
+  const sort = document.getElementById('sortBy').value;
+
+  let res = allListings.filter(l=>{
+    const haystack=[l.district||'',l.title||'',l.address||'',l.url||''].join(' ').toLowerCase();
+    if(activeDist && !haystack.includes(activeDist.toLowerCase())) return false;
+    if(src && l.source!==src) return false;
+    if(cur && l.currency!==cur) return false;
+    if(q && !haystack.includes(q)) return false;
+    return true;
+  });
+
+  if(sort==='price-asc')  res.sort((a,b)=>(+a.price||0)-(+b.price||0));
+  if(sort==='price-desc') res.sort((a,b)=>(+b.price||0)-(+a.price||0));
+
+  displayed=res;
+  renderCards(res);
+
+  if(activeDist && res.length===0){
+    document.getElementById('emptyState').classList.remove('hidden');
+    document.getElementById('listingsGrid').innerHTML='';
+    const msg=document.querySelector('#emptyState p');
+    if(msg) msg.textContent=`No listings found in ${activeDist} — try Scan All Sites`;
+  }
+}
+
+function selectDistrict(el){
+  activeDist=el.dataset.d||'';
+  document.querySelectorAll('#district-pills .fpill').forEach(p=>p.classList.toggle('on',p===el));
+  applyFilters();
+}
+
+/* ── Render cards ───────────────────────────────────────────────────────────── */
+function renderCards(list){
+  const grid=document.getElementById('listingsGrid');
+  const empty=document.getElementById('emptyState');
+  document.getElementById('count-shown').textContent=list.length;
+  if(!list.length){ grid.innerHTML=''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+  grid.innerHTML=list.map((l,i)=>cardGrid(l,i)).join('');
+}
+
+function cardGrid(l,i){
+  const img=getImg(l,i);
+  const src=SOURCES[l.source]||{label:l.source||'',cls:'',color:'#64748b'};
+  const ago=timeAgo(l.scraped_at);
+  const rooms=l.rooms?`<span>${l.rooms}BR</span>`:'';
+  const area=l.area?`<span>${l.area}m²</span>`:'';
+  const alsoOn=alsoOnBadges(l);
+
+  // Price drop badge
+  const dropBadge = l.price_dropped
+    ? `<span class="absolute top-2.5 left-2.5 bg-amber-500 text-black text-[10px] font-700 px-2 py-0.5 rounded-full flex items-center gap-1">
+        <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        -${l.price_change_pct}% DROP
+       </span>`
+    : l.is_new
+      ? '<span class="absolute top-2.5 left-2.5 bg-gr-500 text-white text-[10px] font-700 uppercase tracking-widest px-2 py-0.5 rounded-full">New</span>'
+      : '';
+
+  // Mini price history sparkline (last 4 prices)
+  let sparkline = '';
+  if(l.price_history && l.price_history.length > 0){
+    const history = [...l.price_history.slice(-4), {price: l.price}];
+    const prices  = history.map(h => parseInt(h.price||0)).filter(Boolean);
+    if(prices.length > 1){
+      const min = Math.min(...prices);
+      const max = Math.max(...prices);
+      const range = max - min || 1;
+      const pts = prices.map((p,j) => {
+        const x = (j / (prices.length-1)) * 36;
+        const y = 10 - ((p-min)/range) * 9;
+        return `${x},${y.toFixed(1)}`;
+      }).join(' ');
+      sparkline = `<svg width="38" height="12" viewBox="0 0 38 12" class="inline-block ml-1 opacity-70">
+        <polyline points="${pts}" fill="none" stroke="${l.price_dropped?'#f59e0b':'#ef4444'}" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="${(prices.length-1)/(prices.length-1)*36}" cy="${(10-((prices[prices.length-1]-min)/range)*9).toFixed(1)}" r="2" fill="${l.price_dropped?'#f59e0b':'#ef4444'}"/>
+      </svg>`;
+    }
+  }
+
+  return `
+<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"
+   class="lcard rounded-2xl overflow-hidden flex flex-col cursor-pointer animate-slide-up group"
+   style="animation-delay:${Math.min(i*25,300)}ms;opacity:0">
+  <div class="relative h-44 bg-slate-800 overflow-hidden shrink-0">
+    <img src="${esc(img)}" alt="${esc(l.title)}" loading="lazy"
+      class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+      onerror="this.src='${FALLBACK_IMGS[i%FALLBACK_IMGS.length]}'"/>
+    <div class="absolute inset-0 bg-gradient-to-t from-ink-900/70 to-transparent pointer-events-none"></div>
+    ${dropBadge}
+    <span class="absolute top-2.5 right-2.5 text-[10px] text-slate-400 bg-black/50 backdrop-blur-sm px-2 py-0.5 rounded-full">${ago}</span>
+    <div class="absolute bottom-2.5 left-2.5">${srcBadge(l.source)}</div>
+  </div>
+  <div class="p-3.5 flex flex-col gap-2 flex-1">
+    <p class="text-sm font-500 text-slate-200 leading-snug line-clamp-2 group-hover:text-white transition-colors">${esc(l.title)}</p>
+    ${l.district?`<div class="flex items-center gap-1 text-xs text-slate-500">
+      <svg class="w-3 h-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0L6.343 16.657a8 8 0 1111.314 0z"/></svg>
+      ${esc(l.district)}
+    </div>`:''}
+    ${rooms||area?`<div class="flex gap-2 text-xs text-slate-500 font-mono">${rooms}${area}</div>`:''}
+    <div class="mt-auto flex items-end justify-between pt-1">
+      <div class="flex flex-col gap-0.5">
+        <div class="flex items-center gap-1">
+          <div class="text-base font-display">${fmtPrice(l)}</div>
+          ${sparkline}
+        </div>
+        ${fmtPpm2(l)}
+        ${l.price_dropped?`<span class="text-[10px] text-amber-400">was $${parseInt(l.price_history[l.price_history.length-1]?.price||0).toLocaleString()}</span>`:''}
+      </div>
+      ${alsoOn?`<div class="flex flex-wrap gap-1 justify-end">${alsoOn}</div>`:''}
+    </div>
+  </div>
+</a>`;
+}
+
+/* ── Scan ───────────────────────────────────────────────────────────────────── */
+async function triggerScrape(){
+  if(scanning) return;
+  scanning=true;
+  const btn=document.getElementById('scanBtn');
+  document.getElementById('scanLabel').textContent='Scanning...';
+  btn.disabled=true;
+  showToast('Scraping 5 sites — takes 2-4 minutes...',8000);
+  try{
+    const r=await fetch(`${API}/api/scraper/run`,{method:'POST',signal:AbortSignal.timeout(420_000)});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||'HTTP '+r.status);
+    showToast(`Done! ${d.total} listings (${d.new} new)`);
+    await fetchListings();
+  } catch(e){
+    showErr('Scan failed: '+e.message);
+    showToast('Scan failed — see error below',5000);
+  } finally{
+    scanning=false;
+    btn.disabled=false;
+    document.getElementById('scanLabel').textContent='Scan All Sites';
+  }
+}
+
+/* ══ MAP ════════════════════════════════════════════════════════════════════════ */
+function initMap(){
+  if(leafletMap) { refreshMapMarkers(); return; }
+
+  // Dark tile layer
+  leafletMap = L.map('map', { center: TBILISI_CENTER, zoom: 12, zoomControl: true });
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '© OpenStreetMap © CARTO',
+    subdomains:  'abcd',
+    maxZoom:     19,
+  }).addTo(leafletMap);
+
+  refreshMapMarkers();
+}
+
+function pinColor(l){
+  const p = parseInt(l.price||0);
+  const c = l.currency||'GEL';
+  const usd = c==='GEL' ? p/2.7 : p;
+  if(!usd)       return '#64748b';
+  if(usd<50000)  return '#22c55e';
+  if(usd<100000) return '#f59e0b';
+  return '#ef4444';
+}
+
+function refreshMapMarkers(){
+  if(!leafletMap) return;
+
+  // Clear old markers
+  mapMarkers.forEach(m=>m.remove());
+  mapMarkers=[];
+
+  // Group listings by district
+  const byDistrict={};
+  allListings.forEach(l=>{
+    const d=l.district||'Tbilisi';
+    if(!byDistrict[d]) byDistrict[d]=[];
+    byDistrict[d].push(l);
+  });
+
+  Object.entries(byDistrict).forEach(([district, listings])=>{
+    const coords = DISTRICT_COORDS[district];
+    if(!coords) return;
+
+    // Slightly scatter pins within a district so they don't all overlap
+    listings.forEach((l, idx)=>{
+      const jitter = 0.004;
+      const angle  = (idx / Math.max(listings.length,1)) * 2 * Math.PI;
+      const spread = Math.min(idx * 0.0008, jitter);
+      const lat    = coords[0] + Math.cos(angle) * spread;
+      const lng    = coords[1] + Math.sin(angle) * spread;
+
+      const color   = pinColor(l);
+      const price   = l.price ? '$'+parseInt(l.price).toLocaleString() : 'N/A';
+      const ppm2    = l.price_per_m2 ? `<br><span style="color:#fbbf24;font-size:11px">$${l.price_per_m2.toLocaleString()}/m²</span>` : '';
+      const srcMeta = SOURCES[l.source]||{label:l.source||'',color:'#64748b'};
+      const img     = getImg(l, 0);
+      const area    = l.area ? `${l.area}m²` : '';
+      const rooms   = l.rooms ? `${l.rooms}BR` : '';
+      const details = [rooms,area].filter(Boolean).join(' · ');
+
+      // Custom circle marker
+      const icon = L.divIcon({
+        className: '',
+        html: `<div style="
+          width:12px;height:12px;border-radius:50%;
+          background:${color};border:2px solid rgba(255,255,255,.3);
+          box-shadow:0 0 6px ${color}88;
+          cursor:pointer;
+        "></div>`,
+        iconSize:   [12,12],
+        iconAnchor: [6,6],
+      });
+
+      const popup = L.popup({
+        maxWidth:    260,
+        className:   'georeal-popup',
+      }).setContent(`
+        <div style="font-family:'Outfit',sans-serif;background:#0d1117;color:#e2e8f0;border-radius:10px;overflow:hidden;min-width:220px">
+          <img src="${img}" style="width:100%;height:120px;object-fit:cover;display:block"
+               onerror="this.style.display='none'"/>
+          <div style="padding:10px 12px 12px">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+              <span style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:99px;border:1px solid;color:${srcMeta.color};background:${srcMeta.color}18;border-color:${srcMeta.color}44">${srcMeta.label}</span>
+              ${l.is_new?'<span style="font-size:10px;font-weight:700;background:#16a34a;color:#fff;padding:1px 6px;border-radius:99px">NEW</span>':''}
+            </div>
+            <p style="font-size:12px;font-weight:500;margin:0 0 6px;line-height:1.4;color:#e2e8f0">${esc(l.title||'').substring(0,80)}</p>
+            <p style="font-size:11px;color:#64748b;margin:0 0 4px">📍 ${esc(l.district||'')}</p>
+            ${details?`<p style="font-size:11px;color:#64748b;margin:0 0 6px">${esc(details)}</p>`:''}
+            <div style="font-size:15px;font-weight:700;color:${color};margin-bottom:2px">${price} <span style="font-size:11px;font-weight:400;color:#94a3b8">${l.currency||'GEL'}</span>${ppm2}</div>
+            <a href="${esc(l.url)}" target="_blank" rel="noopener"
+               style="display:block;margin-top:8px;background:#16a34a;color:#fff;text-align:center;padding:6px;border-radius:7px;font-size:12px;font-weight:600;text-decoration:none">
+              View listing &rarr;
+            </a>
+          </div>
+        </div>
+      `);
+
+      const marker = L.marker([lat,lng], {icon}).bindPopup(popup);
+      marker.addTo(leafletMap);
+      mapMarkers.push(marker);
+    });
+  });
+}
+
+/* ══ AUTH ════════════════════════════════════════════════════════════════════════ */
+async function doLogin(){
+  const email=document.getElementById('li-email').value.trim();
+  const pass=document.getElementById('li-pass').value;
+  if(!email||!pass){showAuthErr('li-err','Email and password required');return;}
+  try{
+    const r=await fetch(`${API}/api/auth/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||'Login failed');
+    applyAuth(d.token,d.user);
+    closeModal('login');
+    showToast('Welcome back, '+d.user.name+'!');
+  } catch(e){showAuthErr('li-err',e.message);}
+}
+
+async function doRegister(){
+  const name=document.getElementById('re-name').value.trim();
+  const email=document.getElementById('re-email').value.trim();
+  const pass=document.getElementById('re-pass').value;
+  if(!name||!email||!pass){showAuthErr('re-err','All fields required');return;}
+  if(pass.length<6){showAuthErr('re-err','Password must be at least 6 characters');return;}
+  try{
+    const r=await fetch(`${API}/api/auth/register`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,email,password:pass})});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||'Registration failed');
+    applyAuth(d.token,d.user);
+    closeModal('register');
+    showToast('Account created! Welcome, '+d.user.name);
+    goPage('alerts');
+  } catch(e){showAuthErr('re-err',e.message);}
+}
+
+function applyAuth(token,user){
+  authToken=token;
+  currentUser=user;
+  localStorage.setItem('georeal_token',token);
+  document.getElementById('auth-btn').classList.add('hidden');
+  document.getElementById('user-btn').classList.remove('hidden');
+  document.getElementById('user-btn').classList.add('flex');
+  document.getElementById('user-avatar').textContent=(user.name||'?')[0].toUpperCase();
+  // Upgrade from anonymous SSE to authenticated SSE
+  if(evtSource){ evtSource.close(); evtSource=null; }
+  connectSSE();
+}
+
+function showAuthErr(id,msg){
+  const el=document.getElementById(id);
+  el.textContent=msg;
+  el.classList.remove('hidden');
+}
+
+async function logout(){
+  try{ await fetch(`${API}/api/auth/logout`,{method:'POST',headers:{Authorization:'Bearer '+authToken}}); } catch{}
+  authToken=''; currentUser=null;
+  localStorage.removeItem('georeal_token');
+  document.getElementById('auth-btn').classList.remove('hidden');
+  document.getElementById('user-btn').classList.add('hidden');
+  document.getElementById('user-btn').classList.remove('flex');
+  if(evtSource){ evtSource.close(); evtSource=null; }
+  goPage('feed');
+  showToast('Signed out');
+}
+
+async function tryRestoreSession(){
+  if(!authToken) return;
+  try{
+    const r=await fetch(`${API}/api/auth/me`,{headers:{Authorization:'Bearer '+authToken}});
+    if(!r.ok) throw 0;
+    const user=await r.json();
+    applyAuth(authToken,user);
+  } catch{ authToken=''; localStorage.removeItem('georeal_token'); }
+}
+
+/* ══ ALERTS ══════════════════════════════════════════════════════════════════════ */
+async function refreshAlertsPage(){
+  if(!currentUser){
+    document.getElementById('alerts-login-prompt').classList.remove('hidden');
+    document.getElementById('alerts-ui').classList.add('hidden');
+    return;
+  }
+  document.getElementById('alerts-login-prompt').classList.add('hidden');
+  document.getElementById('alerts-ui').classList.remove('hidden');
+  await loadAlerts();
+  await loadTelegramStatus();
+}
+
+async function loadAlerts(){
+  try{
+    const r=await fetch(`${API}/api/alerts`,{headers:{Authorization:'Bearer '+authToken}});
+    if(!r.ok) throw 0;
+    renderAlerts(await r.json());
+  } catch{ renderAlerts([]); }
+}
+
+function renderAlerts(list){
+  const el=document.getElementById('alerts-list');
+  const none=document.getElementById('no-alerts-msg');
+  none.classList.toggle('hidden',list.length>0);
+  el.innerHTML=list.map(a=>{
+    const onCls=a.active?'bg-gr-900/40 border-gr-800/60':'bg-slate-800/20 border-slate-700/30 opacity-60';
+    const parts=[];
+    if(a.district) parts.push('📍 '+a.district);
+    if(a.min_price) parts.push('Min $'+Number(a.min_price).toLocaleString());
+    if(a.max_price) parts.push('Max $'+Number(a.max_price).toLocaleString());
+    if(a.source&&SOURCES[a.source]) parts.push(SOURCES[a.source].label+' only');
+    return `
+      <div class="glass rounded-xl p-4 border ${onCls} flex items-start gap-4 animate-slide-in">
+        <div class="w-9 h-9 rounded-lg ${a.active?'bg-gr-900/60':'bg-slate-800'} flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-4 h-4 ${a.active?'text-gr-400':'text-slate-500'}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="font-600 text-white">${esc(a.name)}</p>
+          <div class="flex flex-wrap gap-1.5 mt-1.5">
+            ${parts.map(p=>`<span class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full">${p}</span>`).join('')}
+            ${!parts.length?'<span class="text-xs text-slate-600">Matches all listings</span>':''}
+          </div>
+          <p class="text-[10px] text-slate-600 mt-1.5">Hits: ${a.hit_count||0}</p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="toggleAlert('${a.id}')" class="w-8 h-8 rounded-lg ${a.active?'bg-gr-900/60 text-gr-400':'bg-slate-800 text-slate-500'} flex items-center justify-center hover:opacity-80 transition-opacity">
+            ${a.active
+              ?'<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6"/></svg>'
+              :'<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3l14 9-14 9V3z"/></svg>'
+            }
+          </button>
+          <button onclick="deleteAlert('${a.id}')" class="w-8 h-8 rounded-lg bg-red-900/20 text-red-400 flex items-center justify-center hover:bg-red-900/40 transition-colors">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+async function saveAlert(){
+  const name=document.getElementById('al-name').value.trim();
+  if(!name){showAuthErr('al-err','Alert name is required');return;}
+  const body={
+    name,
+    district:  document.getElementById('al-district').value||null,
+    min_price: document.getElementById('al-min').value?Number(document.getElementById('al-min').value):null,
+    max_price: document.getElementById('al-max').value?Number(document.getElementById('al-max').value):null,
+    currency:  document.getElementById('al-currency').value,
+    source:    document.getElementById('al-source').value||null,
+    active:    true,
+  };
+  try{
+    const r=await fetch(`${API}/api/alerts`,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+authToken},body:JSON.stringify(body)});
+    if(!r.ok) throw new Error((await r.json()).detail||'Save failed');
+    closeModal('new-alert');
+    await loadAlerts();
+    showToast('Alert "'+name+'" created!');
+  } catch(e){showAuthErr('al-err',e.message);}
+}
+
+async function toggleAlert(id){
+  try{ await fetch(`${API}/api/alerts/${id}/toggle`,{method:'PATCH',headers:{Authorization:'Bearer '+authToken}}); await loadAlerts(); } catch{}
+}
+
+async function deleteAlert(id){
+  try{ await fetch(`${API}/api/alerts/${id}`,{method:'DELETE',headers:{Authorization:'Bearer '+authToken}}); await loadAlerts(); } catch{}
+}
+
+/* ══ TELEGRAM ════════════════════════════════════════════════════════════════════ */
+async function loadTelegramStatus(){
+  try{
+    const r=await fetch(`${API}/api/telegram/status`,{headers:{Authorization:'Bearer '+authToken}});
+    if(!r.ok) throw 0;
+    const d=await r.json();
+    const statusEl  = document.getElementById('tg-status-text');
+    const badgeEl   = document.getElementById('tg-linked-badge');
+    const setupEl   = document.getElementById('tg-setup');
+    const linkedEl  = document.getElementById('tg-linked-ui');
+
+    if(!d.bot_token){
+      statusEl.textContent='Bot token not set — add TELEGRAM_BOT_TOKEN env var';
+      return;
+    }
+    if(d.linked){
+      statusEl.textContent='Linked — you\'ll receive alerts on Telegram';
+      badgeEl.classList.remove('hidden');
+      setupEl.classList.add('hidden');
+      linkedEl.classList.remove('hidden');
+    } else {
+      statusEl.textContent='Not linked — enter your Chat ID to enable alerts';
+      badgeEl.classList.add('hidden');
+      setupEl.classList.remove('hidden');
+      linkedEl.classList.add('hidden');
+    }
+  } catch{
+    document.getElementById('tg-status-text').textContent='Could not check status';
+  }
+}
+
+async function linkTelegram(){
+  const chatId=document.getElementById('tg-chat-id').value.trim();
+  if(!chatId){document.getElementById('tg-err').textContent='Enter your Chat ID';document.getElementById('tg-err').classList.remove('hidden');return;}
+  try{
+    const r=await fetch(`${API}/api/telegram/link`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+authToken},
+      body:JSON.stringify({chat_id:chatId}),
+    });
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||'Failed');
+    document.getElementById('tg-err').classList.add('hidden');
+    showToast('Telegram linked! Check your Telegram for a welcome message.');
+    await loadTelegramStatus();
+  } catch(e){
+    document.getElementById('tg-err').textContent=e.message;
+    document.getElementById('tg-err').classList.remove('hidden');
+  }
+}
+
+async function testTelegram(){
+  try{
+    const r=await fetch(`${API}/api/telegram/test`,{method:'POST',headers:{Authorization:'Bearer '+authToken}});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||'Failed');
+    showToast('Test message sent to your Telegram!');
+  } catch(e){ showToast('Failed: '+e.message,4000); }
+}
+
+async function unlinkTelegram(){
+  try{
+    await fetch(`${API}/api/telegram/unlink`,{method:'DELETE',headers:{Authorization:'Bearer '+authToken}});
+    showToast('Telegram unlinked');
+    await loadTelegramStatus();
+  } catch{}
+}
+
+/* ══ SSE ════════════════════════════════════════════════════════════════════════ */
+function connectSSE(){
+  if(!authToken) {
+    // Even without auth, connect anonymously to get refresh events
+    connectAnonSSE();
+    return;
+  }
+  if(evtSource) evtSource.close();
+  evtSource=new EventSource(`${API}/api/events?token=${encodeURIComponent(authToken)}`);
+  evtSource.onmessage=e=>{
+    try{
+      const d=JSON.parse(e.data);
+      if(d.type==='refresh')     onServerRefresh(d);
+      if(d.type==='alert')       showRealTimeAlert(d);
+      if(d.type==='price_drop')  showPriceDropToast(d.listing);
+    } catch{}
+  };
+  evtSource.onerror=()=>{ setTimeout(connectSSE,5000); };
+}
+
+function connectAnonSSE(){
+  // Anonymous SSE — gets refresh events so feed auto-updates even when not logged in
+  if(evtSource) return;
+  evtSource=new EventSource(`${API}/api/events`);
+  evtSource.onmessage=e=>{
+    try{
+      const d=JSON.parse(e.data);
+      if(d.type==='refresh') onServerRefresh(d);
+    } catch{}
+  };
+  evtSource.onerror=()=>{
+    evtSource=null;
+    setTimeout(connectAnonSSE,8000);
+  };
+}
+
+async function onServerRefresh(d){
+  // Server just finished a scrape — fetch new listings silently
+  console.log('[SSE] refresh event — fetching listings...', d);
+  await fetchListings();
+}
+
+function showPriceDropToast(l){
+  if(!l) return;
+  const src   = SOURCES[l.source]||{label:l.source||'',color:'#22c55e'};
+  const img   = getImg(l,0);
+  const old_p = l.price_history && l.price_history.length
+    ? parseInt(l.price_history[l.price_history.length-1].price||0).toLocaleString()
+    : '?';
+  const new_p = parseInt(l.price||0).toLocaleString();
+  const pct   = l.price_change_pct ? `${l.price_change_pct}%` : '';
+  const div   = document.createElement('div');
+  div.className='rttoast';
+  div.style.borderColor='rgba(251,191,36,.4)';
+  div.innerHTML=`
+    <div class="flex items-start gap-3">
+      <img src="${esc(img)}" class="w-12 h-12 rounded-lg object-cover shrink-0 bg-slate-800"
+           onerror="this.src='${FALLBACK_IMGS[0]}'">
+      <div class="min-w-0 flex-1">
+        <p class="text-xs font-600 mb-0.5 text-amber-400">Price Drop ${pct ? '(-'+pct+')' : ''}</p>
+        <p class="text-sm text-white font-500 line-clamp-2 leading-snug">${esc(l.title||'')}</p>
+        <p class="text-xs text-slate-400 mt-1">
+          <span class="line-through text-slate-500">$${old_p}</span>
+          &rarr;
+          <span class="text-gr-400 font-700">$${new_p} ${l.currency||'GEL'}</span>
+        </p>
+      </div>
+      <button onclick="this.closest('.rttoast').remove()" class="text-slate-500 hover:text-white shrink-0">x</button>
+    </div>
+    <a href="${esc(l.url||'#')}" target="_blank" rel="noopener"
+       class="mt-3 block text-xs text-amber-400 hover:text-amber-300 font-500">
+      View listing &rarr;
+    </a>`;
+  document.getElementById('rt-toasts').prepend(div);
+  setTimeout(()=>{ if(div.parentNode) div.remove(); },20000);
+}
+
+function showRealTimeAlert(data){
+  const l=data.listing;
+  const name=data.alert;
+  const img=getImg(l,0);
+  const price=l.price?Number(l.price).toLocaleString()+' '+(l.currency||'GEL'):'N/A';
+  const ppm2=l.price_per_m2?` · $${l.price_per_m2.toLocaleString()}/m²`:'';
+  const div=document.createElement('div');
+  div.className='rttoast';
+  div.innerHTML=`
+    <div class="flex items-start gap-3">
+      <img src="${esc(img)}" class="w-12 h-12 rounded-lg object-cover shrink-0 bg-slate-800" onerror="this.src='${FALLBACK_IMGS[0]}'">
+      <div class="min-w-0 flex-1">
+        <p class="text-xs text-gr-400 font-600 uppercase tracking-wide mb-0.5">Alert: ${esc(name)}</p>
+        <p class="text-sm text-white font-500 line-clamp-2 leading-snug">${esc(l.title||'New listing')}</p>
+        <p class="text-xs text-slate-400 mt-0.5">${esc(l.district||'')} · <span class="text-gr-400 font-600">${esc(price)}</span>${esc(ppm2)}</p>
+      </div>
+      <button onclick="this.closest('.rttoast').remove()" class="text-slate-500 hover:text-white shrink-0">x</button>
+    </div>
+    <a href="${esc(l.url||'#')}" target="_blank" rel="noopener" class="mt-3 block text-xs text-gr-400 hover:text-gr-300 font-500">
+      View on ${esc(SOURCES[l.source]?.label||l.source||'site')} &rarr;
+    </a>`;
+  document.getElementById('rt-toasts').prepend(div);
+  setTimeout(()=>{ if(div.parentNode) div.remove(); },15000);
+  fetchListings();
+}
+
+/* ══ ANALYTICS ══════════════════════════════════════════════════════════════════ */
+function renderAnalytics(){
+  const bySource={},byDist={},byPrice={'<$30K':0,'$30-75K':0,'$75-150K':0,'$150K+':0};
+  const distPpm2={};  // district -> [ppm2 values]
+
+  allListings.forEach(l=>{
+    bySource[l.source]=(bySource[l.source]||0)+1;
+    byDist[l.district]=(byDist[l.district]||0)+1;
+    const p=+l.price||0; const usd=l.currency==='GEL'?p/2.7:p;
+    if(usd<30000)       byPrice['<$30K']++;
+    else if(usd<75000)  byPrice['$30-75K']++;
+    else if(usd<150000) byPrice['$75-150K']++;
+    else                byPrice['$150K+']++;
+
+    if(l.price_per_m2 && l.district){
+      if(!distPpm2[l.district]) distPpm2[l.district]=[];
+      distPpm2[l.district].push(l.price_per_m2);
+    }
+  });
+
+  function bar(val,max,color){
+    const pct=max?Math.round(val/max*100):0;
+    return `<div class="h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+      <div class="h-full rounded-full" style="width:${pct}%;background:${color};transition:width .6s"></div>
+    </div>`;
+  }
+
+  const maxS=Math.max(...Object.values(bySource),1);
+  document.getElementById('chart-src').innerHTML=
+    Object.entries(SOURCES).map(([k,v])=>{
+      const c=bySource[k]||0;
+      return `<div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>${v.label}</span><span>${c}</span></div>${bar(c,maxS,v.color)}</div>`;
+    }).join('');
+
+  const distArr=Object.entries(byDist).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const maxD=Math.max(...distArr.map(x=>x[1]),1);
+  document.getElementById('chart-dist').innerHTML=
+    distArr.map(([d,c])=>`<div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>${d}</span><span>${c}</span></div>${bar(c,maxD,'#22c55e')}</div>`).join('');
+
+  const maxP=Math.max(...Object.values(byPrice),1);
+  document.getElementById('chart-price').innerHTML=
+    Object.entries(byPrice).map(([label,c])=>`<div><div class="flex justify-between text-xs text-slate-400 mb-1"><span>${label}</span><span>${c}</span></div>${bar(c,maxP,'#f59e0b')}</div>`).join('');
+
+  // Price per m2 by district
+  const ppm2Entries = Object.entries(distPpm2)
+    .map(([d,vals])=>[d, Math.round(vals.reduce((a,b)=>a+b,0)/vals.length)])
+    .sort((a,b)=>b[1]-a[1]);
+
+  document.getElementById('chart-ppm2').innerHTML=
+    ppm2Entries.map(([d,avg])=>`
+      <div class="glass rounded-xl p-3 text-center">
+        <p class="text-xs text-slate-500 mb-1">${esc(d)}</p>
+        <p class="text-lg font-display font-700 text-amber-400">$${avg.toLocaleString()}</p>
+        <p class="text-[10px] text-slate-600">per m²</p>
+      </div>`).join('') || '<p class="col-span-4 text-center text-slate-600 text-sm py-4">Run a scan first to see price/m² data</p>';
+}
+
+/* ══ PROFILE ════════════════════════════════════════════════════════════════════ */
+function renderProfile(){
+  if(!currentUser){goPage('feed');return;}
+  document.getElementById('prof-name').textContent=currentUser.name;
+  document.getElementById('prof-email').textContent=currentUser.email;
+}
+
+/* ══ MODALS ════════════════════════════════════════════════════════════════════ */
+function openModal(id){
+  ['li-err','re-err','al-err','tg-err'].forEach(e=>{
+    const el=document.getElementById(e);
+    if(el){el.classList.add('hidden');el.textContent='';}
+  });
+  document.getElementById('modal-'+id)?.classList.add('open');
+}
+function closeModal(id){ document.getElementById('modal-'+id)?.classList.remove('open'); }
+
+/* ══ TOAST / ERROR ══════════════════════════════════════════════════════════════ */
+let _toastTimer=null;
+function showToast(msg,dur=3500){
+  let t=document.getElementById('__toast');
+  if(!t){
+    t=document.createElement('div');
+    t.id='__toast';
+    t.className='fixed bottom-6 right-6 z-50 glass rounded-xl px-4 py-3 text-sm text-slate-200 max-w-xs shadow-2xl transition-opacity';
+    document.body.appendChild(t);
+  }
+  t.textContent=msg; t.style.opacity='1';
+  clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>{ t.style.opacity='0'; },dur);
+}
+function showErr(msg){
+  const el=document.getElementById('errBanner');
+  el.textContent=msg; el.classList.remove('hidden');
+}
+
+/* ══ SKELETON ══════════════════════════════════════════════════════════════════ */
+function showSkeletons(){
+  document.getElementById('listingsGrid').innerHTML=Array.from({length:8},()=>`
+    <div class="lcard rounded-2xl overflow-hidden">
+      <div class="skel h-44"></div>
+      <div class="p-3.5 space-y-2">
+        <div class="skel h-4 rounded w-3/4"></div>
+        <div class="skel h-3 rounded w-1/2"></div>
+        <div class="skel h-5 rounded w-1/3 mt-2"></div>
+      </div>
+    </div>`).join('');
+}
+
+/* ══ LIVE COUNTDOWN ════════════════════════════════════════════════════════════ */
+const POLL_INTERVAL   = 30;
+const SCRAPE_INTERVAL = 120;
+let _pollCountdown    = POLL_INTERVAL;
+let _scrapeCountdown  = SCRAPE_INTERVAL;
+
+function startCountdowns(){
+  const badge=document.getElementById('nextScanBadge');
+  badge.classList.remove('hidden');
+  setInterval(async()=>{
+    _pollCountdown--;
+    _scrapeCountdown--;
+    badge.textContent=_scrapeCountdown>0?`next: ${_scrapeCountdown}s`:'scanning...';
+    if(_pollCountdown<=0){ _pollCountdown=POLL_INTERVAL; await fetchListings(); }
+    if(_scrapeCountdown<=0) _scrapeCountdown=SCRAPE_INTERVAL;
+  },1000);
+}
+
+/* ══ INIT ══════════════════════════════════════════════════════════════════════ */
+(async()=>{
+  showSkeletons();
+  await tryRestoreSession();
+  await checkStatus();
+  await fetchListings();
+  // Connect SSE immediately — even anonymous users get auto-refresh
+  if(!evtSource) connectAnonSSE();
+  setInterval(checkStatus,30_000);
+  startCountdowns();
+})();
+</script>
+</body>
+</html>
